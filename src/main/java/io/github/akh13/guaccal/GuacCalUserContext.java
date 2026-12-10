@@ -47,7 +47,7 @@ public class GuacCalUserContext extends DelegatingUserContext {
      */
     @Override
     public Object getResource() throws GuacamoleException {
-        return new ReservationResource(this, store, username, administrator, clock);
+        return new ReservationResource(this, store, policy, username, administrator, clock);
     }
 
     @Override

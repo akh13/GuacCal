@@ -77,6 +77,26 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
                 public String getName() { return "guaccal-warning-minutes"; }
             };
 
+    /**
+     * The longest a single reservation may be, in hours. Zero means no
+     * limit, which is the default. Administrators are not limited.
+     */
+    private static final IntegerGuacamoleProperty MAX_HOURS =
+            new IntegerGuacamoleProperty() {
+                @Override
+                public String getName() { return "guaccal-max-hours"; }
+            };
+
+    /**
+     * How many days ahead a reservation may start. Zero means no limit,
+     * which is the default. Administrators are not limited.
+     */
+    private static final IntegerGuacamoleProperty MAX_DAYS_AHEAD =
+            new IntegerGuacamoleProperty() {
+                @Override
+                public String getName() { return "guaccal-max-days-ahead"; }
+            };
+
     private final ReservationStore store;
     private final SessionRegistry sessions;
     private final Policy policy;
@@ -90,7 +110,9 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
                 environment.getProperty(ENFORCE, true),
                 environment.getProperty(KICK, true),
                 Duration.ofMinutes(Math.max(0, environment.getProperty(WARNING_MINUTES, 30))),
-                environment.getProperty(ADMINS_EXEMPT, true));
+                environment.getProperty(ADMINS_EXEMPT, true),
+                Duration.ofHours(Math.max(0, environment.getProperty(MAX_HOURS, 0))),
+                Duration.ofDays(Math.max(0, environment.getProperty(MAX_DAYS_AHEAD, 0))));
 
         store = openStore(environment);
         sessions = new SessionRegistry(store, clock);
@@ -165,6 +187,12 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
             AuthenticatedUser authenticatedUser, Credentials credentials)
             throws GuacamoleException {
         return decorate(context, authenticatedUser, credentials);
+    }
+
+    /** The public part of the web API: the calendar feeds. */
+    @Override
+    public Object getResource() {
+        return store instanceof ReservationBook book ? new FeedResource(book, clock) : null;
     }
 
     @Override

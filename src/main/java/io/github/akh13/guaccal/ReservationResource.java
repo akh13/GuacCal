@@ -65,8 +65,14 @@ public class ReservationResource {
         public String note;
     }
 
+    /** The address token of someone's calendar feed, as sent to the browser. */
+    public static class Feed {
+        public String token;
+    }
+
     private final UserContext context;
     private final ReservationStore store;
+    private final Policy policy;
     private final String username;
     private final boolean administrator;
     private final Clock clock;
@@ -74,14 +80,16 @@ public class ReservationResource {
     /**
      * @param context       the asking user's own view of Guacamole
      * @param store         where reservations are kept
+     * @param policy        what reservations are allowed to be
      * @param username      the asking user
      * @param administrator whether that user is a Guacamole administrator
      * @param clock         source of the current time
      */
     public ReservationResource(UserContext context, ReservationStore store,
-            String username, boolean administrator, Clock clock) {
+            Policy policy, String username, boolean administrator, Clock clock) {
         this.context = context;
         this.store = store;
+        this.policy = policy;
         this.username = username;
         this.administrator = administrator;
         this.clock = clock;
@@ -127,6 +135,25 @@ public class ReservationResource {
             throw new GuacamoleClientException("A reservation must end after it starts.");
         if (!end.isAfter(clock.instant()))
             throw new GuacamoleClientException("A reservation cannot be entirely in the past.");
+
+        // The limits are for sharing fairly; administrators may exceed them
+        if (administrator)
+            return;
+
+        Duration maxLength = policy.maxLength();
+        if (!maxLength.isZero() && Duration.between(start, end).compareTo(maxLength) > 0)
+            throw new GuacamoleClientException("A reservation can be at most "
+                    + plural(maxLength.toHours(), "hour") + " long.");
+
+        Duration maxAhead = policy.maxAhead();
+        if (!maxAhead.isZero() && start.isAfter(clock.instant().plus(maxAhead)))
+            throw new GuacamoleClientException("A reservation can start at most "
+                    + plural(maxAhead.toDays(), "day") + " from now.");
+
+    }
+
+    private static String plural(long count, String unit) {
+        return count + " " + unit + (count == 1 ? "" : "s");
     }
 
     private View view(Reservation reservation) {
@@ -229,6 +256,24 @@ public class ReservationResource {
     public void delete(@PathParam("id") long id) throws GuacamoleException {
         editable(id);
         book().delete(id);
+    }
+
+    /** The address token of the user's own calendar feed. */
+    @GET
+    @Path("guaccal/feed")
+    public Feed feed() throws GuacamoleException {
+        Feed feed = new Feed();
+        feed.token = book().feedToken(username, false);
+        return feed;
+    }
+
+    /** Replaces the user's calendar feed address; the old one stops working. */
+    @POST
+    @Path("guaccal/feed")
+    public Feed replaceFeed() throws GuacamoleException {
+        Feed feed = new Feed();
+        feed.token = book().feedToken(username, true);
+        return feed;
     }
 
 }

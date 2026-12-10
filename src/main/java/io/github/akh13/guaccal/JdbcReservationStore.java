@@ -5,11 +5,13 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.security.SecureRandom;
 import java.sql.Statement;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +63,12 @@ public class JdbcReservationStore implements ReservationBook {
             + " CONSTRAINT guaccal_reservation_order CHECK (end_time > start_time),"
             + " CONSTRAINT guaccal_reservation_no_overlap EXCLUDE USING gist"
             + "     (connection_id WITH =, tstzrange(start_time, end_time) WITH &&)"
+            + ")",
+
+        "CREATE TABLE IF NOT EXISTS guaccal_feed ("
+            + " username TEXT PRIMARY KEY,"
+            + " token TEXT NOT NULL UNIQUE,"
+            + " created_time TIMESTAMPTZ NOT NULL DEFAULT now()"
             + ")"
 
     };
@@ -304,6 +312,80 @@ public class JdbcReservationStore implements ReservationBook {
         }
         catch (SQLException e) {
             throw new GuacamoleServerException("Could not delete the reservation.", e);
+        }
+    }
+
+    @Override
+    public List<NamedReservation> heldBy(String holder, Instant from) throws GuacamoleException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT r.reservation_id, r.connection_id, r.username, r.start_time,"
+                     + " r.end_time, r.note, c.connection_name"
+                     + " FROM guaccal_reservation r"
+                     + " JOIN guacamole_connection c ON c.connection_id = r.connection_id"
+                     + " WHERE lower(r.username) = lower(?) AND r.end_time > ?"
+                     + " ORDER BY r.start_time")) {
+
+            statement.setString(1, holder);
+            statement.setObject(2, timestamp(from));
+
+            List<NamedReservation> found = new ArrayList<>();
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next())
+                    found.add(new NamedReservation(read(rows), rows.getString("connection_name")));
+            }
+            return found;
+
+        }
+        catch (SQLException e) {
+            throw new GuacamoleServerException("Could not read reservations.", e);
+        }
+    }
+
+    @Override
+    public String feedToken(String owner, boolean replace) throws GuacamoleException {
+
+        byte[] random = new byte[32];
+        new SecureRandom().nextBytes(random);
+        String fresh = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+
+        // Keeps the existing token unless asked to replace it
+        String sql = "INSERT INTO guaccal_feed (username, token) VALUES (?, ?)"
+                + " ON CONFLICT (username) DO UPDATE SET token = "
+                + (replace ? "EXCLUDED.token, created_time = now()" : "guaccal_feed.token")
+                + " RETURNING token";
+
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, owner);
+            statement.setString(2, fresh);
+            try (ResultSet rows = statement.executeQuery()) {
+                rows.next();
+                return rows.getString(1);
+            }
+
+        }
+        catch (SQLException e) {
+            throw new GuacamoleServerException("Could not prepare the calendar feed.", e);
+        }
+
+    }
+
+    @Override
+    public Optional<String> feedOwner(String token) throws GuacamoleException {
+        try (Connection connection = connect();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT username FROM guaccal_feed WHERE token = ?")) {
+
+            statement.setString(1, token);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? Optional.of(rows.getString(1)) : Optional.empty();
+            }
+
+        }
+        catch (SQLException e) {
+            throw new GuacamoleServerException("Could not read the calendar feed.", e);
         }
     }
 

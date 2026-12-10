@@ -225,13 +225,81 @@ angular.module('guacCal').directive('guaccalWatch', ['$injector', function guacc
 }]);
 
 /**
+ * Keeps one connection's "guaccal-*" attributes current on the home page:
+ * straight after its reservations change, and once a minute so that
+ * reservations start and end, and people come and go, without a reload.
+ */
+angular.module('guacCal').directive('guaccalSync', ['$injector', function guaccalSync($injector) {
+
+    const $interval             = $injector.get('$interval');
+    const $rootScope            = $injector.get('$rootScope');
+    const authenticationService = $injector.get('authenticationService');
+
+    /** How often each connection is re-read, in milliseconds. */
+    const SYNC_INTERVAL = 60000;
+
+    return {
+        restrict : 'E',
+        scope    : { item : '=' },
+        link     : function linkSync(scope) {
+
+            const refresh = function refresh() {
+
+                const item = scope.item;
+                if (!item || !item.wrappedItem)
+                    return;
+
+                authenticationService.request({
+                    method : 'GET',
+                    url    : 'api/session/data/' + encodeURIComponent(item.dataSource)
+                           + '/connections/' + encodeURIComponent(item.identifier)
+                }).then(function refreshed(connection) {
+
+                    const current = item.wrappedItem.attributes || (item.wrappedItem.attributes = {});
+                    const fresh = connection.attributes || {};
+
+                    Object.keys(current).forEach(function drop(name) {
+                        if (name.indexOf('guaccal-') === 0)
+                            delete current[name];
+                    });
+
+                    Object.keys(fresh).forEach(function copy(name) {
+                        if (name.indexOf('guaccal-') === 0)
+                            current[name] = fresh[name];
+                    });
+
+                }, angular.noop);
+
+            };
+
+            const polling = $interval(refresh, SYNC_INTERVAL);
+
+            const stopListening = $rootScope.$on('guaccalChanged', function changed(event, change) {
+                if (scope.item && change.dataSource === scope.item.dataSource
+                        && String(change.connection) === String(scope.item.identifier))
+                    refresh();
+            });
+
+            scope.$on('$destroy', function cleanUp() {
+                $interval.cancel(polling);
+                stopListening();
+            });
+
+        }
+    };
+
+}]);
+
+/**
  * The calendar of one connection: a week of its reservations, where
  * dragging across empty time makes a reservation, dragging or stretching
- * one of your own changes it, and clicking one shows or removes it.
+ * one of your own changes it, and clicking one shows it, with its note
+ * and a way to delete it if it is yours.
  */
 angular.module('guacCal').directive('guaccalCalendar', ['$injector', function guaccalCalendar($injector) {
 
     const $filter               = $injector.get('$filter');
+    const $rootScope            = $injector.get('$rootScope');
     const $timeout              = $injector.get('$timeout');
     const authenticationService = $injector.get('authenticationService');
     const guacNotification      = $injector.get('guacNotification');
@@ -240,10 +308,14 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
         return $filter('date')(date, 'MMM d, h:mm a');
     };
 
-    const CLOSE = {
-        name     : 'GUACCAL.ACTION_CLOSE',
-        callback : function close() { guacNotification.showStatus(false); }
+    const closeDialog = function closeDialog() {
+        guacNotification.showStatus(false);
     };
+
+    const CLOSE = { name : 'GUACCAL.ACTION_CLOSE', callback : closeDialog };
+
+    /** The single text field of the reservation dialogs. */
+    const NOTE_FORM = [ { name : 'note', type : 'TEXT' } ];
 
     /** Shows why the server refused something. */
     const showError = function showError(error) {
@@ -257,7 +329,7 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
 
     return {
         restrict : 'E',
-        scope    : { datasource : '=', connection : '=' },
+        scope    : { datasource : '=', connection : '=', name : '=' },
         template : '<div class="guaccal-calendar"></div>',
         link     : function linkCalendar(scope, element) {
 
@@ -266,9 +338,14 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
 
             let calendar = null;
 
-            const refresh = function refresh() {
+            /** Redraws the calendar and tells the rest of the page. */
+            const changed = function changed() {
                 if (calendar)
                     calendar.refetchEvents();
+                $rootScope.$broadcast('guaccalChanged', {
+                    dataSource : scope.datasource,
+                    connection : scope.connection
+                });
             };
 
             const toEvent = function toEvent(reservation) {
@@ -300,17 +377,52 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
                 });
             };
 
+            /** Asks what a dragged-out block of time is for, then reserves it. */
             const create = function create(selection) {
-                calendar.unselect();
-                authenticationService.request({
-                    method : 'POST',
-                    url    : url,
-                    data   : {
-                        connection : scope.connection,
-                        start      : selection.start.toISOString(),
-                        end        : selection.end.toISOString()
-                    }
-                }).then(refresh, showError);
+
+                const model = { note : '' };
+
+                const reserve = function reserve() {
+                    closeDialog();
+                    calendar.unselect();
+                    authenticationService.request({
+                        method : 'POST',
+                        url    : url,
+                        data   : {
+                            connection : scope.connection,
+                            start      : selection.start.toISOString(),
+                            end        : selection.end.toISOString(),
+                            note       : model.note
+                        }
+                    }).then(changed, showError);
+                };
+
+                const cancel = function cancel() {
+                    closeDialog();
+                    calendar.unselect();
+                };
+
+                scope.$evalAsync(function askForNote() {
+                    guacNotification.showStatus({
+                        title : 'GUACCAL.DIALOG_HEADER_NEW_RESERVATION',
+                        text  : {
+                            key       : 'GUACCAL.TEXT_CONFIRM_RESERVE',
+                            variables : {
+                                NAME  : scope.name,
+                                FROM  : formatTime(selection.start),
+                                UNTIL : formatTime(selection.end)
+                            }
+                        },
+                        forms         : NOTE_FORM,
+                        formNamespace : 'GUACCAL',
+                        formModel     : model,
+                        actions       : [
+                            { name : 'GUACCAL.ACTION_RESERVE', callback : reserve },
+                            { name : 'GUACCAL.ACTION_CANCEL',  callback : cancel }
+                        ]
+                    });
+                });
+
             };
 
             /** Saves a reservation that was dragged or stretched. */
@@ -322,47 +434,69 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
                         start : change.event.start.toISOString(),
                         end   : change.event.end.toISOString()
                     }
-                }).then(refresh, function moveFailed(error) {
+                }).then(changed, function moveFailed(error) {
                     change.revert();
                     showError(error);
                 });
             };
 
-            const remove = function remove(reservation) {
-                guacNotification.showStatus(false);
-                authenticationService.request({
-                    method : 'DELETE',
-                    url    : url + '/' + encodeURIComponent(reservation.id)
-                }).then(refresh, showError);
-            };
-
-            /** Shows one reservation, with the option to delete it if allowed. */
+            /** Shows one reservation; its holder can change the note or delete it. */
             const inspect = function inspect(click) {
 
                 const reservation = click.event.extendedProps.reservation;
-                const actions = [ CLOSE ];
+                const model = { note : reservation.note || '' };
 
-                if (reservation.editable)
-                    actions.unshift({
-                        name      : 'GUACCAL.ACTION_DELETE',
-                        className : 'danger',
-                        callback  : function deleteClicked() { remove(reservation); }
-                    });
+                const status = {
+                    title : 'GUACCAL.DIALOG_HEADER_RESERVATION',
+                    text  : {
+                        key       : reservation.note && !reservation.editable
+                                  ? 'GUACCAL.TEXT_RESERVATION_NOTE' : 'GUACCAL.TEXT_RESERVATION',
+                        variables : {
+                            USER  : reservation.username,
+                            FROM  : formatTime(click.event.start),
+                            UNTIL : formatTime(click.event.end),
+                            NOTE  : reservation.note
+                        }
+                    },
+                    actions : [ CLOSE ]
+                };
 
-                scope.$evalAsync(function showReservation() {
-                    guacNotification.showStatus({
-                        title : 'GUACCAL.DIALOG_HEADER_RESERVATION',
-                        text  : {
-                            key       : reservation.note ? 'GUACCAL.TEXT_RESERVATION_NOTE' : 'GUACCAL.TEXT_RESERVATION',
-                            variables : {
-                                USER  : reservation.username,
-                                FROM  : formatTime(click.event.start),
-                                UNTIL : formatTime(click.event.end),
-                                NOTE  : reservation.note
+                if (reservation.editable) {
+
+                    status.forms = NOTE_FORM;
+                    status.formNamespace = 'GUACCAL';
+                    status.formModel = model;
+
+                    status.actions = [
+                        {
+                            name     : 'GUACCAL.ACTION_SAVE_NOTE',
+                            callback : function saveNote() {
+                                closeDialog();
+                                authenticationService.request({
+                                    method : 'PUT',
+                                    url    : url + '/' + encodeURIComponent(reservation.id),
+                                    data   : { note : model.note }
+                                }).then(changed, showError);
                             }
                         },
-                        actions : actions
-                    });
+                        {
+                            name      : 'GUACCAL.ACTION_DELETE',
+                            className : 'danger',
+                            callback  : function deleteReservation() {
+                                closeDialog();
+                                authenticationService.request({
+                                    method : 'DELETE',
+                                    url    : url + '/' + encodeURIComponent(reservation.id)
+                                }).then(changed, showError);
+                            }
+                        },
+                        CLOSE
+                    ];
+
+                }
+
+                scope.$evalAsync(function showReservation() {
+                    guacNotification.showStatus(status);
                 });
 
             };
@@ -391,6 +525,10 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
                     selectMirror  : true,
                     selectOverlap : false,
                     eventOverlap  : false,
+
+                    // The selection has to survive the click on "Reserve"
+                    unselectAuto  : false,
+
                     selectAllow   : notInThePast,
                     eventAllow    : notInThePast,
                     events        : load,
@@ -408,6 +546,93 @@ angular.module('guacCal').directive('guaccalCalendar', ['$injector', function gu
                 if (calendar)
                     calendar.destroy();
             });
+
+        }
+    };
+
+}]);
+
+/**
+ * A link that shows the signed-in person the address of their own
+ * calendar feed, for subscribing to from a calendar application.
+ */
+angular.module('guacCal').directive('guaccalFeedLink', ['$injector', function guaccalFeedLink($injector) {
+
+    const $q                    = $injector.get('$q');
+    const $window               = $injector.get('$window');
+    const authenticationService = $injector.get('authenticationService');
+    const guacNotification      = $injector.get('guacNotification');
+
+    const CLOSE = {
+        name     : 'GUACCAL.ACTION_CLOSE',
+        callback : function close() { guacNotification.showStatus(false); }
+    };
+
+    const showError = function showError(error) {
+        guacNotification.showStatus({
+            className : 'error',
+            title     : 'APP.DIALOG_HEADER_ERROR',
+            text      : (error && error.translatableMessage) || { key : 'GUACCAL.ERROR_UNKNOWN' },
+            actions   : [ CLOSE ]
+        });
+    };
+
+    return {
+        restrict : 'E',
+        scope    : { datasources : '=' },
+        template : '<a class="guaccal-feed-link" ng-click="open()">{{\'GUACCAL.ACTION_SUBSCRIBE\' | translate}}</a>',
+        link     : function linkFeed(scope) {
+
+            /**
+             * Asks each data source in turn for the feed token; the feed
+             * is the same whichever one answers.
+             */
+            const requestToken = function requestToken(method) {
+                const sources = Object.keys(scope.datasources || {});
+                return sources.reduce(function tryNext(attempt, source) {
+                    return attempt.catch(function tryThisSource() {
+                        return authenticationService.request({
+                            method : method,
+                            url    : 'api/session/ext/' + encodeURIComponent(source) + '/guaccal/feed'
+                        });
+                    });
+                }, $q.reject());
+            };
+
+            const show = function show(feed, copied) {
+
+                const address = new URL('api/ext/guaccal/feed/' + feed.token + '.ics',
+                        $window.document.baseURI).href;
+
+                guacNotification.showStatus({
+                    title   : 'GUACCAL.DIALOG_HEADER_FEED',
+                    text    : {
+                        key       : copied ? 'GUACCAL.TEXT_FEED_COPIED' : 'GUACCAL.TEXT_FEED',
+                        variables : { URL : address }
+                    },
+                    actions : [
+                        {
+                            name     : 'GUACCAL.ACTION_COPY_LINK',
+                            callback : function copyLink() {
+                                $q.when($window.navigator.clipboard.writeText(address))
+                                    .then(function linkCopied() { show(feed, true); }, angular.noop);
+                            }
+                        },
+                        {
+                            name     : 'GUACCAL.ACTION_NEW_LINK',
+                            callback : function replaceLink() {
+                                requestToken('POST').then(show, showError);
+                            }
+                        },
+                        CLOSE
+                    ]
+                });
+
+            };
+
+            scope.open = function open() {
+                requestToken('GET').then(show, showError);
+            };
 
         }
     };

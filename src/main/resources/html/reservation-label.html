@@ -1,4 +1,14 @@
 <meta name="after-children" content=".home-connection">
+
+<!-- Keeps this connection's reservation details current while the page is open -->
+<guaccal-sync item="item"></guaccal-sync>
+
+<div class="guaccal-in-use"
+     ng-if="item.wrappedItem.attributes['guaccal-in-use-by']">
+    <span class="guaccal-badge">{{'GUACCAL.INFO_IN_USE' | translate}}</span>
+    <span class="guaccal-who">{{item.wrappedItem.attributes['guaccal-in-use-by']}}</span>
+</div>
+
 <div class="guaccal-reservation"
      ng-if="item.wrappedItem.attributes['guaccal-reserved-by']"
      ng-class="{ 'guaccal-active' : item.wrappedItem.attributes['guaccal-reserved-now'] == 'true' }">

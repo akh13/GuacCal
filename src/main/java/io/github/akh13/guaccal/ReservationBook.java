@@ -41,4 +41,20 @@ public interface ReservationBook extends ReservationStore {
     /** Removes a reservation. Returns false if there was none to remove. */
     boolean delete(long id) throws GuacamoleException;
 
+    /**
+     * Every reservation held by the given user that ends after the given
+     * moment, ordered by start time, with the names of the connections.
+     */
+    List<NamedReservation> heldBy(String username, Instant from) throws GuacamoleException;
+
+    /**
+     * The secret token of the given user's calendar feed, created on first
+     * use. With replace set, the old token stops working and a new one is
+     * returned.
+     */
+    String feedToken(String username, boolean replace) throws GuacamoleException;
+
+    /** The user whose calendar feed has the given token, if any. */
+    Optional<String> feedOwner(String token) throws GuacamoleException;
+
 }

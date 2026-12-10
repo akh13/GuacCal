@@ -62,6 +62,9 @@ public class GuacCalConnection extends DelegatingConnection {
     /** "true" if this user's session will be ended when that reservation starts. */
     public static final String ATTR_YIELD_KICK = ATTR_PREFIX + "yield-kick";
 
+    /** Comma-separated usernames of everyone connected right now, if anyone is. */
+    public static final String ATTR_IN_USE_BY = ATTR_PREFIX + "in-use-by";
+
     private final ReservationStore store;
     private final SessionRegistry sessions;
     private final Policy policy;
@@ -123,6 +126,10 @@ public class GuacCalConnection extends DelegatingConnection {
             attributes.put(ATTR_YIELD_KICK, Boolean.toString(policy.disconnects(administrator)));
         });
 
+        List<String> users = sessions.usersOn(getIdentifier());
+        if (!users.isEmpty())
+            attributes.put(ATTR_IN_USE_BY, String.join(", ", users));
+
         return attributes;
 
     }
@@ -155,8 +162,7 @@ public class GuacCalConnection extends DelegatingConnection {
 
         GuacamoleTunnel tunnel = super.connect(info, tokens);
 
-        if (policy.disconnects(administrator))
-            sessions.track(tunnel, getIdentifier(), username);
+        sessions.track(tunnel, getIdentifier(), username, policy.disconnects(administrator));
 
         return tunnel;
 

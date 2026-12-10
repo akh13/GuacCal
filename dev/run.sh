@@ -12,8 +12,9 @@
 # Extra extension jars dropped into dev/extra/ are installed as well.
 # Reservations for testing come from GUACCAL_TEST_RESERVATIONS, in the
 # format documented on StaticReservationStore. GUACCAL_ENFORCE,
-# GUACCAL_KICK, GUACCAL_WARNING_MINUTES and GUACCAL_ADMINS_EXEMPT set the
-# matching guaccal-* settings.
+# GUACCAL_KICK, GUACCAL_WARNING_MINUTES, GUACCAL_ADMINS_EXEMPT,
+# GUACCAL_MAX_HOURS and GUACCAL_MAX_DAYS_AHEAD set the matching guaccal-*
+# settings.
 
 set -e
 
@@ -81,6 +82,8 @@ EOF
         -e GUACCAL_ADMINS_EXEMPT="${GUACCAL_ADMINS_EXEMPT:-true}" \
         -e GUACCAL_KICK="${GUACCAL_KICK:-true}" \
         -e GUACCAL_WARNING_MINUTES="${GUACCAL_WARNING_MINUTES:-30}" \
+        -e GUACCAL_MAX_HOURS="${GUACCAL_MAX_HOURS:-0}" \
+        -e GUACCAL_MAX_DAYS_AHEAD="${GUACCAL_MAX_DAYS_AHEAD:-0}" \
         -v "$DEV/home:/guaccal-home:ro" \
         "guacamole/guacamole:$VERSION" >/dev/null
 

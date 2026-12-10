@@ -3,7 +3,10 @@
     <h2>{{'GUACCAL.SECTION_HEADER_RESERVATIONS' | translate}}</h2>
 </div>
 <div class="all-connections guaccal-reservations">
-    <p class="guaccal-hint">{{'GUACCAL.HELP_RESERVATIONS' | translate}}</p>
+    <p class="guaccal-hint">
+        {{'GUACCAL.HELP_RESERVATIONS' | translate}}
+        <guaccal-feed-link datasources="rootConnectionGroups"></guaccal-feed-link>
+    </p>
     <guac-group-list
         connection-groups="rootConnectionGroups"
         templates="{

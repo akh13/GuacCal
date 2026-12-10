@@ -58,6 +58,46 @@
     color: #fff;
 }
 
+/* Who is connected right now: informative, so quieter than a reservation */
+.guaccal-in-use {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em 0.6em;
+    margin: 0.3em 0 0.5em 2.6em;
+    padding: 0.4em 1.1em;
+    border-left: 3px solid var(--guaccal-in-use, #2dd4bf);
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+
+.guaccal-in-use .guaccal-badge {
+    padding: 0.2em 0.7em;
+    border-radius: 1em;
+    background: var(--guaccal-in-use, #2dd4bf);
+    color: #04201c;
+    font-size: 0.78em;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.guaccal-in-use + .guaccal-reservation {
+    margin-top: 0;
+}
+
+guaccal-sync {
+    display: none;
+}
+
+.guaccal-feed-link {
+    margin-left: 0.6em;
+    cursor: pointer;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
 /*
  * The "about to be reserved" dialog shown during a session: amber, so it
  * reads as a warning and not as the red of an error or a disconnection.

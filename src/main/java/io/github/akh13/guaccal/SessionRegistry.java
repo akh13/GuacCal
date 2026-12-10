@@ -2,6 +2,7 @@ package io.github.akh13.guaccal;
 
 import java.time.Clock;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -14,8 +15,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Keeps track of open sessions that must end when someone else's
- * reservation starts, and ends them when it does.
+ * Keeps track of open sessions: who is connected to what, and which of
+ * those sessions must end when someone else's reservation starts.
  */
 public class SessionRegistry {
 
@@ -24,7 +25,8 @@ public class SessionRegistry {
     /** How often open sessions are checked against the reservations. */
     private static final long SWEEP_SECONDS = 5;
 
-    private record Session(GuacamoleTunnel tunnel, String connectionId, String username) {}
+    private record Session(GuacamoleTunnel tunnel, String connectionId, String username,
+            boolean disconnectable) {}
 
     private final Queue<Session> sessions = new ConcurrentLinkedQueue<>();
     private final ReservationStore store;
@@ -42,12 +44,28 @@ public class SessionRegistry {
         executor.scheduleWithFixedDelay(this::sweep, SWEEP_SECONDS, SWEEP_SECONDS, TimeUnit.SECONDS);
     }
 
-    /** Starts watching a session that reservations are allowed to end. */
-    public void track(GuacamoleTunnel tunnel, String connectionId, String username) {
-        sessions.add(new Session(tunnel, connectionId, username));
+    /**
+     * Starts watching a session.
+     *
+     * @param disconnectable whether someone else's reservation may end it
+     */
+    public void track(GuacamoleTunnel tunnel, String connectionId, String username,
+            boolean disconnectable) {
+        sessions.add(new Session(tunnel, connectionId, username, disconnectable));
     }
 
-    /** Ends every watched session whose connection is now reserved for someone else. */
+    /** The users with a session open on the connection, in alphabetical order. */
+    public List<String> usersOn(String connectionId) {
+        return sessions.stream()
+                .filter(session -> session.connectionId().equals(connectionId))
+                .filter(session -> session.tunnel().isOpen())
+                .map(Session::username)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+    }
+
+    /** Forgets closed sessions and ends those whose connection is now reserved for someone else. */
     void sweep() {
         try {
             for (Iterator<Session> i = sessions.iterator(); i.hasNext();) {
@@ -57,6 +75,9 @@ public class SessionRegistry {
                     i.remove();
                     continue;
                 }
+
+                if (!session.disconnectable())
+                    continue;
 
                 Optional<Reservation> current = store.current(session.connectionId(), clock.instant());
                 if (current.isEmpty() || current.get().isHeldBy(session.username()))
