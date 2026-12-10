@@ -1,0 +1,40 @@
+/*
+ * GuacCal reservation label, shown under each connection on the home page.
+ * A theme can restyle it by defining the --guaccal-* variables; without
+ * them the plain fallback values below apply.
+ */
+
+.guaccal-reservation {
+    margin: 0.3em 0 1.1em 2.6em;
+    padding: 0.5em 1.1em;
+    border: 1px solid var(--guaccal-border, #2a394a);
+    border-left: 3px solid var(--guaccal-text-dim, #8ea0b3);
+    border-radius: 0 0.5em 0.5em 0;
+    color: var(--guaccal-text-dim, #8ea0b3);
+    font-size: 0.85em;
+    line-height: 1.5;
+}
+
+/* Sits flush with the GuacCon info panel when both are installed,
+   whichever order the two extensions happen to load in. */
+.connection-info-panel + .guaccal-reservation {
+    margin-top: -0.8em;
+}
+
+.guaccal-reservation + .connection-info-panel {
+    margin-top: 0;
+}
+
+.guaccal-reservation .guaccal-who {
+    font-weight: bold;
+}
+
+/* A reservation that is in force right now. */
+.guaccal-reservation.guaccal-active {
+    border-left-color: var(--guaccal-danger, #e2503c);
+    color: var(--guaccal-text, #dbe6f0);
+}
+
+.guaccal-reservation.guaccal-active .guaccal-who {
+    color: var(--guaccal-danger, #e2503c);
+}

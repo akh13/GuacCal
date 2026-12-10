@@ -1,0 +1,18 @@
+{
+    "guacamoleVersion" : "1.6.0",
+
+    "name"      : "GuacCal Reservations",
+    "namespace" : "guaccal",
+
+    "authProviders" : [
+        "io.github.akh13.guaccal.GuacCalAuthenticationProvider"
+    ],
+
+    "css" : [
+        "css/guaccal.css"
+    ],
+
+    "html" : [
+        "html/reservation-label.html"
+    ]
+}

@@ -1,0 +1,56 @@
+package io.github.akh13.guaccal;
+
+import java.time.Clock;
+import org.apache.guacamole.GuacamoleException;
+import org.apache.guacamole.net.auth.Connection;
+import org.apache.guacamole.net.auth.DecoratingDirectory;
+import org.apache.guacamole.net.auth.DelegatingUserContext;
+import org.apache.guacamole.net.auth.Directory;
+import org.apache.guacamole.net.auth.UserContext;
+
+/**
+ * A user's view of Guacamole in which every connection is reservation-aware.
+ */
+public class GuacCalUserContext extends DelegatingUserContext {
+
+    private final ReservationStore store;
+    private final String username;
+    private final boolean exempt;
+    private final Clock clock;
+
+    /**
+     * @param context  the user context to wrap
+     * @param store    where reservations come from
+     * @param username the user this context belongs to
+     * @param exempt   whether that user may connect despite reservations
+     * @param clock    source of the current time
+     */
+    public GuacCalUserContext(UserContext context, ReservationStore store,
+            String username, boolean exempt, Clock clock) {
+        super(context);
+        this.store = store;
+        this.username = username;
+        this.exempt = exempt;
+        this.clock = clock;
+    }
+
+    @Override
+    public Directory<Connection> getConnectionDirectory() throws GuacamoleException {
+        return new DecoratingDirectory<Connection>(super.getConnectionDirectory()) {
+
+            @Override
+            protected Connection decorate(Connection connection) {
+                return new GuacCalConnection(connection, store, username, exempt, clock);
+            }
+
+            @Override
+            protected Connection undecorate(Connection connection) {
+                if (connection instanceof GuacCalConnection wrapped)
+                    return wrapped.getUnderlyingConnection();
+                return connection;
+            }
+
+        };
+    }
+
+}

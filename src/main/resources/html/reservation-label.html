@@ -1,0 +1,25 @@
+<meta name="after-children" content=".home-connection">
+<div class="guaccal-reservation"
+     ng-if="item.wrappedItem.attributes['guaccal-reserved-by']"
+     ng-class="{ 'guaccal-active' : item.wrappedItem.attributes['guaccal-reserved-now'] == 'true' }">
+
+    <span class="guaccal-who">
+        Reserved for {{item.wrappedItem.attributes['guaccal-reserved-by']}}:
+    </span>
+
+    <!-- Timestamps arrive as ISO-8601 instants; the date filter renders
+         them in the viewer's own time zone. -->
+    <span class="guaccal-when"
+          ng-if="item.wrappedItem.attributes['guaccal-reserved-now'] == 'true'">
+        now until
+        {{item.wrappedItem.attributes['guaccal-reserved-until'] | date:'MMM d y h:mm a'}}
+    </span>
+
+    <span class="guaccal-when"
+          ng-if="item.wrappedItem.attributes['guaccal-reserved-now'] != 'true'">
+        {{item.wrappedItem.attributes['guaccal-reserved-from'] | date:'MMM d y h:mm a'}}
+        until
+        {{item.wrappedItem.attributes['guaccal-reserved-until'] | date:'MMM d y h:mm a'}}
+    </span>
+
+</div>
