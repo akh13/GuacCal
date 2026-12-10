@@ -92,19 +92,58 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
                 Duration.ofMinutes(Math.max(0, environment.getProperty(WARNING_MINUTES, 30))),
                 environment.getProperty(ADMINS_EXEMPT, true));
 
-        ReservationStore parsed;
-        try {
-            parsed = StaticReservationStore.parse(environment.getProperty(TEST_RESERVATIONS));
-        }
-        catch (IllegalArgumentException e) {
-            logger.error("guaccal: ignoring \"{}\": {}", TEST_RESERVATIONS.getName(), e.getMessage());
-            parsed = StaticReservationStore.parse(null);
-        }
-        store = parsed;
+        store = openStore(environment);
         sessions = new SessionRegistry(store, clock);
 
         logger.info("guaccal: loaded ({}).", policy);
 
+    }
+
+    /**
+     * Chooses where reservations come from: the fixed test list if one is
+     * set, otherwise Guacamole's PostgreSQL database. If neither works
+     * there are simply no reservations, and Guacamole carries on as usual.
+     */
+    private static ReservationStore openStore(Environment environment) throws GuacamoleException {
+
+        String test = environment.getProperty(TEST_RESERVATIONS);
+        if (test != null && !test.isBlank()) {
+            try {
+                logger.info("guaccal: using the fixed reservations in \"{}\".", TEST_RESERVATIONS.getName());
+                return StaticReservationStore.parse(test);
+            }
+            catch (IllegalArgumentException e) {
+                logger.error("guaccal: ignoring \"{}\": {}", TEST_RESERVATIONS.getName(), e.getMessage());
+            }
+        }
+
+        String database = environment.getProperty(property("postgresql-database"));
+        if (database == null) {
+            logger.warn("guaccal: no PostgreSQL database is configured, so there is nowhere to keep reservations.");
+            return StaticReservationStore.parse(null);
+        }
+
+        try {
+            return new JdbcReservationStore(
+                    environment.getProperty(property("postgresql-hostname"), "localhost"),
+                    Integer.parseInt(environment.getProperty(property("postgresql-port"), "5432")),
+                    database,
+                    environment.getProperty(property("postgresql-username")),
+                    environment.getProperty(property("postgresql-password")));
+        }
+        catch (GuacamoleException | NumberFormatException e) {
+            logger.error("guaccal: reservations are unavailable: {}", e.getMessage());
+            return StaticReservationStore.parse(null);
+        }
+
+    }
+
+    /** A plain text setting with the given name. */
+    private static StringGuacamoleProperty property(String name) {
+        return new StringGuacamoleProperty() {
+            @Override
+            public String getName() { return name; }
+        };
     }
 
     @Override

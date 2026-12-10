@@ -41,6 +41,15 @@ public class GuacCalUserContext extends DelegatingUserContext {
         this.clock = clock;
     }
 
+    /**
+     * The calendar's web API. It is served under the wrapped data source's
+     * own extension path, in a "guaccal" folder of its own.
+     */
+    @Override
+    public Object getResource() throws GuacamoleException {
+        return new ReservationResource(this, store, username, administrator, clock);
+    }
+
     @Override
     public Directory<Connection> getConnectionDirectory() throws GuacamoleException {
         return new DecoratingDirectory<Connection>(super.getConnectionDirectory()) {

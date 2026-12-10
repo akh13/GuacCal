@@ -35,7 +35,7 @@ up() {
     # database details for extensions that read guacamole.properties directly
     rm -rf "$DEV/home"
     mkdir -p "$DEV/home/extensions" "$DEV/initdb" "$DEV/extra"
-    cp "$ROOT"/target/guaccal-*.jar "$DEV/home/extensions/"
+    cp "$ROOT"/target/guaccal-[0-9]*.jar "$DEV/home/extensions/"
     cp "$DEV"/extra/*.jar "$DEV/home/extensions/" 2>/dev/null || true
     cat > "$DEV/home/guacamole.properties" <<EOF
 postgresql-hostname: guaccal-dev-db

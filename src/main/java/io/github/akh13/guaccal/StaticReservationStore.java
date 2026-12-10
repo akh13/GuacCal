@@ -45,8 +45,8 @@ public class StaticReservationStore implements ReservationStore {
                         + "\"connection-id,username,start,end\" but got \"" + entry.trim() + "\".");
 
             try {
-                parsed.add(new Reservation(parts[0], parts[1],
-                        Instant.parse(parts[2]), Instant.parse(parts[3])));
+                parsed.add(new Reservation(null, parts[0], parts[1],
+                        Instant.parse(parts[2]), Instant.parse(parts[3]), null));
             }
             catch (DateTimeParseException e) {
                 throw new IllegalArgumentException("Bad timestamp in \""
