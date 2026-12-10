@@ -1,18 +1,21 @@
 {
-    "guacamoleVersion" : "1.6.0",
-
-    "name"      : "GuacCal Reservations",
-    "namespace" : "guaccal",
-
-    "authProviders" : [
+    "guacamoleVersion": "1.6.0",
+    "name": "GuacCal Reservations",
+    "namespace": "guaccal",
+    "authProviders": [
         "io.github.akh13.guaccal.GuacCalAuthenticationProvider"
     ],
-
-    "css" : [
+    "css": [
         "css/guaccal.css"
     ],
-
-    "html" : [
-        "html/reservation-label.html"
+    "html": [
+        "html/reservation-label.html",
+        "html/client-watch.html"
+    ],
+    "js": [
+        "js/guaccal.js"
+    ],
+    "translations": [
+        "translations/en.json"
     ]
 }

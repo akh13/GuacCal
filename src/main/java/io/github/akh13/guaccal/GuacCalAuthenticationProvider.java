@@ -1,6 +1,7 @@
 package io.github.akh13.guaccal;
 
 import java.time.Clock;
+import java.time.Duration;
 import org.apache.guacamole.GuacamoleException;
 import org.apache.guacamole.environment.Environment;
 import org.apache.guacamole.environment.LocalEnvironment;
@@ -10,6 +11,7 @@ import org.apache.guacamole.net.auth.Credentials;
 import org.apache.guacamole.net.auth.UserContext;
 import org.apache.guacamole.net.auth.permission.SystemPermission;
 import org.apache.guacamole.properties.BooleanGuacamoleProperty;
+import org.apache.guacamole.properties.IntegerGuacamoleProperty;
 import org.apache.guacamole.properties.StringGuacamoleProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,17 +56,41 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
                 public String getName() { return "guaccal-admins-exempt"; }
             };
 
+    /**
+     * Whether people already connected are disconnected when someone
+     * else's reservation starts. Only applies when enforcing. Defaults
+     * to true.
+     */
+    private static final BooleanGuacamoleProperty KICK =
+            new BooleanGuacamoleProperty() {
+                @Override
+                public String getName() { return "guaccal-kick"; }
+            };
+
+    /**
+     * How many minutes before a reservation the people connected are
+     * warned. Zero turns warnings off. Defaults to 30.
+     */
+    private static final IntegerGuacamoleProperty WARNING_MINUTES =
+            new IntegerGuacamoleProperty() {
+                @Override
+                public String getName() { return "guaccal-warning-minutes"; }
+            };
+
     private final ReservationStore store;
-    private final boolean enforce;
-    private final boolean adminsExempt;
+    private final SessionRegistry sessions;
+    private final Policy policy;
     private final Clock clock = Clock.systemUTC();
 
     public GuacCalAuthenticationProvider() throws GuacamoleException {
 
         Environment environment = LocalEnvironment.getInstance();
 
-        enforce = environment.getProperty(ENFORCE, true);
-        adminsExempt = environment.getProperty(ADMINS_EXEMPT, true);
+        policy = new Policy(
+                environment.getProperty(ENFORCE, true),
+                environment.getProperty(KICK, true),
+                Duration.ofMinutes(Math.max(0, environment.getProperty(WARNING_MINUTES, 30))),
+                environment.getProperty(ADMINS_EXEMPT, true));
 
         ReservationStore parsed;
         try {
@@ -75,8 +101,9 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
             parsed = StaticReservationStore.parse(null);
         }
         store = parsed;
+        sessions = new SessionRegistry(store, clock);
 
-        logger.info("guaccal: loaded (enforce={}, admins exempt={}).", enforce, adminsExempt);
+        logger.info("guaccal: loaded ({}).", policy);
 
     }
 
@@ -89,10 +116,8 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
     public UserContext decorate(UserContext context, AuthenticatedUser authenticatedUser,
             Credentials credentials) throws GuacamoleException {
 
-        String username = authenticatedUser.getIdentifier();
-        boolean exempt = !enforce || (adminsExempt && isAdministrator(context));
-
-        return new GuacCalUserContext(context, store, username, exempt, clock);
+        return new GuacCalUserContext(context, store, sessions, policy,
+                authenticatedUser.getIdentifier(), isAdministrator(context), clock);
 
     }
 
@@ -101,6 +126,11 @@ public class GuacCalAuthenticationProvider extends AbstractAuthenticationProvide
             AuthenticatedUser authenticatedUser, Credentials credentials)
             throws GuacamoleException {
         return decorate(context, authenticatedUser, credentials);
+    }
+
+    @Override
+    public void shutdown() {
+        sessions.shutdown();
     }
 
     /**

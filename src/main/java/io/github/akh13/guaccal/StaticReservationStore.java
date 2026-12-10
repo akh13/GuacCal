@@ -5,7 +5,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * A fixed list of reservations, parsed from one setting. This exists to
@@ -61,19 +60,12 @@ public class StaticReservationStore implements ReservationStore {
     }
 
     @Override
-    public Optional<Reservation> current(String connectionId, Instant when) {
+    public List<Reservation> upcoming(String connectionId, Instant when) {
         return reservations.stream()
                 .filter(r -> r.connectionId().equals(connectionId))
-                .filter(r -> r.isActiveAt(when))
-                .min(Comparator.comparing(Reservation::start));
-    }
-
-    @Override
-    public Optional<Reservation> next(String connectionId, Instant when) {
-        return reservations.stream()
-                .filter(r -> r.connectionId().equals(connectionId))
-                .filter(r -> r.start().isAfter(when))
-                .min(Comparator.comparing(Reservation::start));
+                .filter(r -> r.end().isAfter(when))
+                .sorted(Comparator.comparing(Reservation::start))
+                .toList();
     }
 
 }

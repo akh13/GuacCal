@@ -11,7 +11,9 @@
 #
 # Extra extension jars dropped into dev/extra/ are installed as well.
 # Reservations for testing come from GUACCAL_TEST_RESERVATIONS, in the
-# format documented on StaticReservationStore.
+# format documented on StaticReservationStore. GUACCAL_ENFORCE,
+# GUACCAL_KICK, GUACCAL_WARNING_MINUTES and GUACCAL_ADMINS_EXEMPT set the
+# matching guaccal-* settings.
 
 set -e
 
@@ -21,7 +23,7 @@ DEV="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$DEV")"
 
 down() {
-    docker rm -f guaccal-dev-web guaccal-dev-guacd guaccal-dev-db >/dev/null 2>&1 || true
+    docker rm -f guaccal-dev-web guaccal-dev-guacd guaccal-dev-db guaccal-dev-target >/dev/null 2>&1 || true
     docker network rm guaccal-dev >/dev/null 2>&1 || true
 }
 
@@ -61,6 +63,11 @@ EOF
     docker run -d --name guaccal-dev-guacd --network guaccal-dev \
         "guacamole/guacd:$VERSION" >/dev/null
 
+    # Something real to connect to: an SSH server with a fixed test login
+    docker run -d --name guaccal-dev-target --network guaccal-dev \
+        -e PASSWORD_ACCESS=true -e USER_NAME=tester -e USER_PASSWORD=tester-pw \
+        lscr.io/linuxserver/openssh-server:latest >/dev/null
+
     docker run -d --name guaccal-dev-web --network guaccal-dev \
         -p "127.0.0.1:$PORT:8080" \
         -e GUACD_HOSTNAME=guaccal-dev-guacd \
@@ -72,6 +79,8 @@ EOF
         -e GUACCAL_TEST_RESERVATIONS="$GUACCAL_TEST_RESERVATIONS" \
         -e GUACCAL_ENFORCE="${GUACCAL_ENFORCE:-true}" \
         -e GUACCAL_ADMINS_EXEMPT="${GUACCAL_ADMINS_EXEMPT:-true}" \
+        -e GUACCAL_KICK="${GUACCAL_KICK:-true}" \
+        -e GUACCAL_WARNING_MINUTES="${GUACCAL_WARNING_MINUTES:-30}" \
         -v "$DEV/home:/guaccal-home:ro" \
         "guacamole/guacamole:$VERSION" >/dev/null
 

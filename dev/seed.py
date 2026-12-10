@@ -2,8 +2,8 @@
 """
 Fills the throwaway Guacamole started by dev/run.sh with test data: two
 ordinary users and three connections they can both see. Run it once after
-"dev/run.sh up". The connections point nowhere; they exist to be listed,
-reserved and refused.
+"dev/run.sh up". All three connections open a shell on the test SSH
+server that dev/run.sh starts.
 
 Test logins (throwaway instance only): alice / alice-pw, bob / bob-pw,
 and Guacamole's stock administrator guacadmin / guacadmin.
@@ -47,8 +47,9 @@ def main():
     identifiers = []
     for name in ("node-one", "node-two", "node-three"):
         status, body = request("POST", DATA + "/connections", admin, {
-            "name": name, "parentIdentifier": "ROOT", "protocol": "vnc",
-            "parameters": {"hostname": "127.0.0.1", "port": "5999"},
+            "name": name, "parentIdentifier": "ROOT", "protocol": "ssh",
+            "parameters": {"hostname": "guaccal-dev-target", "port": "2222",
+                           "username": "tester", "password": "tester-pw"},
             "attributes": {}})
         if status == 200:
             identifiers.append(json.loads(body)["identifier"])

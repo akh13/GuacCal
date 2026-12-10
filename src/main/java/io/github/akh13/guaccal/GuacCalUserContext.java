@@ -14,23 +14,30 @@ import org.apache.guacamole.net.auth.UserContext;
 public class GuacCalUserContext extends DelegatingUserContext {
 
     private final ReservationStore store;
+    private final SessionRegistry sessions;
+    private final Policy policy;
     private final String username;
-    private final boolean exempt;
+    private final boolean administrator;
     private final Clock clock;
 
     /**
-     * @param context  the user context to wrap
-     * @param store    where reservations come from
-     * @param username the user this context belongs to
-     * @param exempt   whether that user may connect despite reservations
-     * @param clock    source of the current time
+     * @param context       the user context to wrap
+     * @param store         where reservations come from
+     * @param sessions      where sessions that reservations may end are registered
+     * @param policy        what reservations are allowed to do
+     * @param username      the user this context belongs to
+     * @param administrator whether that user is a Guacamole administrator
+     * @param clock         source of the current time
      */
     public GuacCalUserContext(UserContext context, ReservationStore store,
-            String username, boolean exempt, Clock clock) {
+            SessionRegistry sessions, Policy policy, String username,
+            boolean administrator, Clock clock) {
         super(context);
         this.store = store;
+        this.sessions = sessions;
+        this.policy = policy;
         this.username = username;
-        this.exempt = exempt;
+        this.administrator = administrator;
         this.clock = clock;
     }
 
@@ -40,7 +47,8 @@ public class GuacCalUserContext extends DelegatingUserContext {
 
             @Override
             protected Connection decorate(Connection connection) {
-                return new GuacCalConnection(connection, store, username, exempt, clock);
+                return new GuacCalConnection(connection, store, sessions, policy,
+                        username, administrator, clock);
             }
 
             @Override
