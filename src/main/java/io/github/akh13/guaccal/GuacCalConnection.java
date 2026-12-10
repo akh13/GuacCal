@@ -32,6 +32,9 @@ public class GuacCalConnection extends DelegatingConnection {
     /** Username the displayed reservation (current, else next) belongs to. */
     public static final String ATTR_RESERVED_BY = ATTR_PREFIX + "reserved-by";
 
+    /** Note the holder left on the displayed reservation, if any. */
+    public static final String ATTR_RESERVED_NOTE = ATTR_PREFIX + "reserved-note";
+
     /** ISO-8601 instant at which the displayed reservation starts. */
     public static final String ATTR_RESERVED_FROM = ATTR_PREFIX + "reserved-from";
 
@@ -112,6 +115,8 @@ public class GuacCalConnection extends DelegatingConnection {
             attributes.put(ATTR_RESERVED_FROM, reservation.start().toString());
             attributes.put(ATTR_RESERVED_UNTIL, reservation.end().toString());
             attributes.put(ATTR_RESERVED_NOW, Boolean.toString(reservation.isActiveAt(now)));
+            if (reservation.note() != null && !reservation.note().isBlank())
+                attributes.put(ATTR_RESERVED_NOTE, reservation.note().strip());
         });
 
         // The reservation this particular user has to make way for

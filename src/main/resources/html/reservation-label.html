@@ -41,4 +41,11 @@
         {{item.wrappedItem.attributes['guaccal-reserved-until'] | date:'MMM d y h:mm a'}}
     </span>
 
+    <!-- The holder's own words, shown as text only -->
+    <span class="guaccal-note"
+          ng-if="item.wrappedItem.attributes['guaccal-reserved-note']">
+        <span class="guaccal-note-label">Note:</span>
+        {{item.wrappedItem.attributes['guaccal-reserved-note']}}
+    </span>
+
 </div>

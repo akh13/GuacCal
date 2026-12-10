@@ -46,6 +46,16 @@
     font-weight: bold;
 }
 
+/* The holder's note: part of the same line, wrapping if it is long */
+.guaccal-reservation .guaccal-note {
+    overflow-wrap: anywhere;
+    opacity: 0.9;
+}
+
+.guaccal-reservation .guaccal-note-label {
+    font-weight: bold;
+}
+
 /* A reservation that is in force right now. */
 .guaccal-reservation.guaccal-active {
     background: var(--guaccal-active-tint, rgba(226, 80, 60, 0.12));
