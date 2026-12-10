@@ -136,6 +136,10 @@ guaccal-sync {
     opacity: 0.7;
 }
 
+.guaccal-reservations .guaccal-hint + .guaccal-hint {
+    margin-top: -0.5em;
+}
+
 .guaccal-node .guaccal-node-name {
     display: block;
     cursor: pointer;

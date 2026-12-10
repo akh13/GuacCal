@@ -25,6 +25,7 @@
         "TEXT_CONFIRM_RESERVE": "Reserve {NAME} from {FROM} until {UNTIL}?",
         "TEXT_COUNTDOWN": "Disconnecting in {REMAINING} {REMAINING, plural, one{second} other{seconds}}...",
         "TEXT_FEED": "Add this address to your calendar application as a subscribed calendar to see your reservations there. Anyone who has the address can see when you have systems reserved, so keep it to yourself: {URL}",
+        "TEXT_TIMEZONE": "Times are shown in your computer's time zone: {ZONE}.",
         "TEXT_FEED_COPIED": "Link copied. Add it to your calendar application as a subscribed calendar: {URL}",
         "TEXT_FINAL": "This system is reserved for {USER} from {AT}. This session is about to be terminated.",
         "TEXT_RESERVATION": "Reserved for {USER} from {FROM} until {UNTIL}.",

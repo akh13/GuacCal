@@ -638,3 +638,49 @@ angular.module('guacCal').directive('guaccalFeedLink', ['$injector', function gu
     };
 
 }]);
+
+/**
+ * Says which time zone the reservation times on this page are shown in:
+ * the one the viewer's own computer is set to.
+ */
+angular.module('guacCal').directive('guaccalTimezone', [function guaccalTimezone() {
+
+    /**
+     * Describes the browser's time zone, such as
+     * "Europe/London (UTC+01:00)".
+     *
+     * @returns {string}
+     *     The zone's name, where the browser knows it, and its current
+     *     offset from UTC.
+     */
+    const describeZone = function describeZone() {
+
+        const minutes = -new Date().getTimezoneOffset();
+        const size = Math.abs(minutes);
+        const pad = function pad(value) { return (value < 10 ? '0' : '') + value; };
+        const offset = 'UTC' + (minutes < 0 ? '-' : '+')
+                + pad(Math.floor(size / 60)) + ':' + pad(size % 60);
+
+        let name = null;
+        try {
+            name = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        }
+        catch (ignored) {
+            // Older browsers: the offset alone still answers the question
+        }
+
+        return name ? name.replace(/_/g, ' ') + ' (' + offset + ')' : offset;
+
+    };
+
+    return {
+        restrict : 'E',
+        scope    : {},
+        template : '<span class="guaccal-timezone" translate="GUACCAL.TEXT_TIMEZONE"'
+                 + ' translate-values="{ ZONE : zone }"></span>',
+        link     : function linkTimezone($scope) {
+            $scope.zone = describeZone();
+        }
+    };
+
+}]);
