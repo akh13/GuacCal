@@ -126,8 +126,9 @@ angular.module('guacCal').directive('guaccalWatch', ['$injector', function guacc
             const showWarning = function showWarning(reservation, remaining) {
                 warnedFor = reservation.yieldAt;
                 scope.status = {
-                    guaccal : true,
-                    title   : 'GUACCAL.DIALOG_HEADER_UPCOMING',
+                    guaccal   : true,
+                    className : 'guaccal-warning',
+                    title     : 'GUACCAL.DIALOG_HEADER_UPCOMING',
                     text    : {
                         key       : remaining <= 0 ? 'GUACCAL.TEXT_WARNING_ACTIVE'
                                   : reservation.kick ? 'GUACCAL.TEXT_WARNING_KICK'

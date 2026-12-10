@@ -8,6 +8,8 @@
         "DIALOG_HEADER_UPCOMING": "Upcoming Reservation",
         "ERROR_UNKNOWN": "The request could not be completed.",
         "HELP_RESERVATIONS": "Click a system to see its calendar. Drag across free time to reserve it; drag or stretch your own reservations to change them.",
+        "INFO_RESERVED": "Reserved",
+        "INFO_RESERVED_NOW": "Reserved now",
         "SECTION_HEADER_RESERVATIONS": "Reservations",
         "TEXT_COUNTDOWN": "Disconnecting in {REMAINING} {REMAINING, plural, one{second} other{seconds}}...",
         "TEXT_FINAL": "This system is reserved for {USER} from {AT}. This session is about to be terminated.",

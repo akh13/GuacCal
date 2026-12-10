@@ -5,13 +5,17 @@
  */
 
 .guaccal-reservation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em 0.6em;
     margin: 0.3em 0 1.1em 2.6em;
-    padding: 0.5em 1.1em;
-    border: 1px solid var(--guaccal-border, #2a394a);
-    border-left: 3px solid var(--guaccal-text-dim, #8ea0b3);
+    padding: 0.55em 1.1em;
+    background: var(--guaccal-upcoming-tint, rgba(240, 180, 41, 0.09));
+    border: 1px solid var(--guaccal-upcoming-edge, rgba(240, 180, 41, 0.35));
+    border-left: 3px solid var(--guaccal-upcoming, #f0b429);
     border-radius: 0 0.5em 0.5em 0;
-    color: var(--guaccal-text-dim, #8ea0b3);
-    font-size: 0.85em;
+    font-size: 0.9em;
     line-height: 1.5;
 }
 
@@ -25,18 +29,49 @@
     margin-top: 0;
 }
 
+/* The pill that catches the eye; the sentence after it carries the detail */
+.guaccal-reservation .guaccal-badge {
+    padding: 0.2em 0.7em;
+    border-radius: 1em;
+    background: var(--guaccal-upcoming, #f0b429);
+    color: #1b1400;
+    font-size: 0.78em;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
 .guaccal-reservation .guaccal-who {
     font-weight: bold;
 }
 
 /* A reservation that is in force right now. */
 .guaccal-reservation.guaccal-active {
+    background: var(--guaccal-active-tint, rgba(226, 80, 60, 0.12));
+    border-color: var(--guaccal-active-edge, rgba(226, 80, 60, 0.45));
     border-left-color: var(--guaccal-danger, #e2503c);
-    color: var(--guaccal-text, #dbe6f0);
 }
 
-.guaccal-reservation.guaccal-active .guaccal-who {
-    color: var(--guaccal-danger, #e2503c);
+.guaccal-reservation.guaccal-active .guaccal-badge {
+    background: var(--guaccal-danger, #e2503c);
+    color: #fff;
+}
+
+/*
+ * The "about to be reserved" dialog shown during a session: amber, so it
+ * reads as a warning and not as the red of an error or a disconnection.
+ */
+.notification.guaccal-warning {
+    background: var(--guaccal-warning-bg, #33270a);
+    border: 1px solid var(--guaccal-upcoming, #f0b429);
+    border-left-width: 6px;
+    color: var(--guaccal-warning-text, #fff6dc);
+}
+
+.notification.guaccal-warning .title-bar {
+    background: transparent;
+    color: var(--guaccal-upcoming, #f0b429);
 }
 
 /*

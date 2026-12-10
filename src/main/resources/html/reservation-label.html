@@ -3,6 +3,15 @@
      ng-if="item.wrappedItem.attributes['guaccal-reserved-by']"
      ng-class="{ 'guaccal-active' : item.wrappedItem.attributes['guaccal-reserved-now'] == 'true' }">
 
+    <span class="guaccal-badge"
+          ng-if="item.wrappedItem.attributes['guaccal-reserved-now'] == 'true'">
+        {{'GUACCAL.INFO_RESERVED_NOW' | translate}}
+    </span>
+    <span class="guaccal-badge"
+          ng-if="item.wrappedItem.attributes['guaccal-reserved-now'] != 'true'">
+        {{'GUACCAL.INFO_RESERVED' | translate}}
+    </span>
+
     <span class="guaccal-who">
         Reserved for {{item.wrappedItem.attributes['guaccal-reserved-by']}}:
     </span>
