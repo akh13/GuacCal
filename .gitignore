@@ -25,3 +25,8 @@ replay_pid*
 
 # Maven build output
 target/
+
+# Throwaway test instance
+dev/home/
+dev/extra/
+dev/initdb/
