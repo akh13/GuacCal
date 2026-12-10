@@ -11,9 +11,10 @@ reservation is in force:
 
 It is an extension for Guacamole 1.6.0 using a PostgreSQL database.
 
-**Status:** the server side and the in-session dialogs work. The calendar
-for making reservations in the browser is not built yet; for now
-reservations are made through the web API below.
+Reservations are made on the home page, in a **Reservations** section
+under the list of connections: click a system to open its calendar, drag
+across free time to reserve it, drag or stretch your own reservations to
+change them, and click one to see or delete it.
 
 ## Installing
 
@@ -63,3 +64,8 @@ Overlapping reservations for a connection are refused.
 `dev/run.sh up` starts a throwaway Guacamole in Docker with the extension
 installed, and `dev/seed.py` adds test users and connections to it. See
 the comments at the top of each.
+
+## Third-party software
+
+The calendar is drawn by [FullCalendar](https://fullcalendar.io/) (MIT
+licence), bundled as `src/main/resources/js/fullcalendar.min.js`.

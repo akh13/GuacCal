@@ -1,0 +1,13 @@
+<div class="guaccal-node" ng-class="{ open : item.guaccalOpen }">
+
+    <!-- Clicking a connection here opens its calendar instead of connecting -->
+    <a class="guaccal-node-name" ng-click="item.guaccalOpen = !item.guaccalOpen">
+        <div class="icon type" ng-class="item.protocol"></div>
+        <span class="name">{{item.name}}</span>
+    </a>
+
+    <guaccal-calendar ng-if="item.guaccalOpen"
+        datasource="item.dataSource"
+        connection="item.identifier"></guaccal-calendar>
+
+</div>

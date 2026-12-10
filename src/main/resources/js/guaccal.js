@@ -222,3 +222,193 @@ angular.module('guacCal').directive('guaccalWatch', ['$injector', function guacc
     };
 
 }]);
+
+/**
+ * The calendar of one connection: a week of its reservations, where
+ * dragging across empty time makes a reservation, dragging or stretching
+ * one of your own changes it, and clicking one shows or removes it.
+ */
+angular.module('guacCal').directive('guaccalCalendar', ['$injector', function guaccalCalendar($injector) {
+
+    const $filter               = $injector.get('$filter');
+    const $timeout              = $injector.get('$timeout');
+    const authenticationService = $injector.get('authenticationService');
+    const guacNotification      = $injector.get('guacNotification');
+
+    const formatTime = function formatTime(date) {
+        return $filter('date')(date, 'MMM d, h:mm a');
+    };
+
+    const CLOSE = {
+        name     : 'GUACCAL.ACTION_CLOSE',
+        callback : function close() { guacNotification.showStatus(false); }
+    };
+
+    /** Shows why the server refused something. */
+    const showError = function showError(error) {
+        guacNotification.showStatus({
+            className : 'error',
+            title     : 'APP.DIALOG_HEADER_ERROR',
+            text      : (error && error.translatableMessage) || { key : 'GUACCAL.ERROR_UNKNOWN' },
+            actions   : [ CLOSE ]
+        });
+    };
+
+    return {
+        restrict : 'E',
+        scope    : { datasource : '=', connection : '=' },
+        template : '<div class="guaccal-calendar"></div>',
+        link     : function linkCalendar(scope, element) {
+
+            const url = 'api/session/ext/' + encodeURIComponent(scope.datasource)
+                      + '/guaccal/reservations';
+
+            let calendar = null;
+
+            const refresh = function refresh() {
+                if (calendar)
+                    calendar.refetchEvents();
+            };
+
+            const toEvent = function toEvent(reservation) {
+                return {
+                    id       : String(reservation.id),
+                    title    : reservation.username + (reservation.note ? ' – ' + reservation.note : ''),
+                    start    : reservation.start,
+                    end      : reservation.end,
+                    editable : reservation.editable,
+                    classNames    : [ reservation.mine ? 'guaccal-mine' : 'guaccal-other' ],
+                    extendedProps : { reservation : reservation }
+                };
+            };
+
+            const load = function load(range, success, failure) {
+                authenticationService.request({
+                    method : 'GET',
+                    url    : url,
+                    params : {
+                        connection : scope.connection,
+                        from       : range.start.toISOString(),
+                        to         : range.end.toISOString()
+                    }
+                }).then(function loaded(reservations) {
+                    success(reservations.map(toEvent));
+                }, function loadFailed(error) {
+                    failure(error);
+                    showError(error);
+                });
+            };
+
+            const create = function create(selection) {
+                calendar.unselect();
+                authenticationService.request({
+                    method : 'POST',
+                    url    : url,
+                    data   : {
+                        connection : scope.connection,
+                        start      : selection.start.toISOString(),
+                        end        : selection.end.toISOString()
+                    }
+                }).then(refresh, showError);
+            };
+
+            /** Saves a reservation that was dragged or stretched. */
+            const move = function move(change) {
+                authenticationService.request({
+                    method : 'PUT',
+                    url    : url + '/' + encodeURIComponent(change.event.id),
+                    data   : {
+                        start : change.event.start.toISOString(),
+                        end   : change.event.end.toISOString()
+                    }
+                }).then(refresh, function moveFailed(error) {
+                    change.revert();
+                    showError(error);
+                });
+            };
+
+            const remove = function remove(reservation) {
+                guacNotification.showStatus(false);
+                authenticationService.request({
+                    method : 'DELETE',
+                    url    : url + '/' + encodeURIComponent(reservation.id)
+                }).then(refresh, showError);
+            };
+
+            /** Shows one reservation, with the option to delete it if allowed. */
+            const inspect = function inspect(click) {
+
+                const reservation = click.event.extendedProps.reservation;
+                const actions = [ CLOSE ];
+
+                if (reservation.editable)
+                    actions.unshift({
+                        name      : 'GUACCAL.ACTION_DELETE',
+                        className : 'danger',
+                        callback  : function deleteClicked() { remove(reservation); }
+                    });
+
+                scope.$evalAsync(function showReservation() {
+                    guacNotification.showStatus({
+                        title : 'GUACCAL.DIALOG_HEADER_RESERVATION',
+                        text  : {
+                            key       : reservation.note ? 'GUACCAL.TEXT_RESERVATION_NOTE' : 'GUACCAL.TEXT_RESERVATION',
+                            variables : {
+                                USER  : reservation.username,
+                                FROM  : formatTime(click.event.start),
+                                UNTIL : formatTime(click.event.end),
+                                NOTE  : reservation.note
+                            }
+                        },
+                        actions : actions
+                    });
+                });
+
+            };
+
+            const notInThePast = function notInThePast(span) {
+                return span.end > new Date();
+            };
+
+            // Wait until the element is on the page, or the calendar
+            // cannot measure itself
+            $timeout(function renderCalendar() {
+
+                const start = new Date();
+                start.setHours(Math.max(0, start.getHours() - 2), 0, 0, 0);
+
+                calendar = new FullCalendar.Calendar(element[0].firstChild, {
+                    initialView   : 'timeGridWeek',
+                    headerToolbar : { left : 'prev,next today', center : 'title', right : 'timeGridWeek,timeGridDay' },
+                    height        : 560,
+                    allDaySlot    : false,
+                    nowIndicator  : true,
+                    scrollTime    : start.toTimeString().slice(0, 8),
+                    slotDuration  : '00:30:00',
+                    firstDay      : 1,
+                    selectable    : true,
+                    selectMirror  : true,
+                    selectOverlap : false,
+                    eventOverlap  : false,
+                    selectAllow   : notInThePast,
+                    eventAllow    : notInThePast,
+                    events        : load,
+                    select        : create,
+                    eventDrop     : move,
+                    eventResize   : move,
+                    eventClick    : inspect
+                });
+
+                calendar.render();
+
+            });
+
+            scope.$on('$destroy', function destroyCalendar() {
+                if (calendar)
+                    calendar.destroy();
+            });
+
+        }
+    };
+
+}]);

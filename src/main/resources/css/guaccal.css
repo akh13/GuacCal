@@ -38,3 +38,65 @@
 .guaccal-reservation.guaccal-active .guaccal-who {
     color: var(--guaccal-danger, #e2503c);
 }
+
+/*
+ * The Reservations section of the home page and its calendars. The
+ * calendar's colours are translucent greys by default so that it sits on
+ * a light or a dark theme alike.
+ */
+
+.guaccal-reservations .guaccal-hint {
+    margin: 0.5em 1em 0.75em 1em;
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.guaccal-node .guaccal-node-name {
+    display: block;
+    cursor: pointer;
+}
+
+.guaccal-node.open > .guaccal-node-name .name {
+    font-weight: bold;
+}
+
+.guaccal-calendar {
+    margin: 0.6em 1em 1.4em 2.6em;
+    font-size: 0.85em;
+
+    --fc-border-color:        var(--guaccal-border, rgba(128, 128, 128, 0.35));
+    --fc-page-bg-color:       transparent;
+    --fc-neutral-bg-color:    rgba(128, 128, 128, 0.12);
+    --fc-today-bg-color:      rgba(47, 143, 208, 0.08);
+    --fc-highlight-color:     rgba(47, 143, 208, 0.25);
+    --fc-now-indicator-color: var(--guaccal-danger, #e2503c);
+    --fc-event-bg-color:      var(--guaccal-mine, #2f8fd0);
+    --fc-event-border-color:  var(--guaccal-mine, #2f8fd0);
+    --fc-button-bg-color:            rgba(128, 128, 128, 0.25);
+    --fc-button-border-color:        rgba(128, 128, 128, 0.35);
+    --fc-button-hover-bg-color:      rgba(128, 128, 128, 0.4);
+    --fc-button-hover-border-color:  rgba(128, 128, 128, 0.5);
+    --fc-button-active-bg-color:     rgba(47, 143, 208, 0.6);
+    --fc-button-active-border-color: rgba(47, 143, 208, 0.7);
+    --fc-button-text-color:          inherit;
+}
+
+.guaccal-calendar .fc .fc-toolbar-title {
+    font-size: 1.2em;
+}
+
+.guaccal-calendar .fc .fc-button {
+    text-transform: none;
+    box-shadow: none;
+}
+
+/* Someone else's reservation: visible, but plainly not yours to move */
+.guaccal-calendar .fc-event.guaccal-other {
+    --fc-event-bg-color:     var(--guaccal-other, #6b7c8f);
+    --fc-event-border-color: var(--guaccal-other, #6b7c8f);
+    cursor: default;
+}
+
+.guaccal-calendar .fc-event.guaccal-mine {
+    cursor: pointer;
+}

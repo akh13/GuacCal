@@ -1,0 +1,14 @@
+<meta name="after" content=".home-view .all-connections">
+<div class="header guaccal-header">
+    <h2>{{'GUACCAL.SECTION_HEADER_RESERVATIONS' | translate}}</h2>
+</div>
+<div class="all-connections guaccal-reservations">
+    <p class="guaccal-hint">{{'GUACCAL.HELP_RESERVATIONS' | translate}}</p>
+    <guac-group-list
+        connection-groups="rootConnectionGroups"
+        templates="{
+            'connection'       : 'app/ext/guaccal/templates/node.html',
+            'connection-group' : 'app/ext/guaccal/templates/group.html'
+        }"
+        page-size="20"></guac-group-list>
+</div>

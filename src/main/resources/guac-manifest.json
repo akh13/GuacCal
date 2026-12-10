@@ -10,12 +10,18 @@
     ],
     "html": [
         "html/reservation-label.html",
-        "html/client-watch.html"
+        "html/client-watch.html",
+        "html/home-reservations.html"
     ],
     "js": [
+        "js/fullcalendar.min.js",
         "js/guaccal.js"
     ],
     "translations": [
         "translations/en.json"
-    ]
+    ],
+    "resources": {
+        "templates/node.html": "text/html",
+        "templates/group.html": "text/html"
+    }
 }

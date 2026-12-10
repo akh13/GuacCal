@@ -1,18 +1,22 @@
 {
     "GUACCAL": {
-
-        "ACTION_ACKNOWLEDGE" : "OK",
-
-        "DIALOG_HEADER_RESERVED" : "System Reserved",
-        "DIALOG_HEADER_UPCOMING" : "Upcoming Reservation",
-
-        "TEXT_COUNTDOWN"      : "Disconnecting in {REMAINING} {REMAINING, plural, one{second} other{seconds}}...",
-        "TEXT_FINAL"          : "This system is reserved for {USER} from {AT}. This session is about to be terminated.",
-        "TEXT_RESERVED_NOW"   : "This system is currently reserved for {USER} until {UNTIL}.",
-        "TEXT_SESSION_ENDED"  : "Your session was terminated because this system is now reserved for {USER} until {UNTIL}.",
-        "TEXT_WARNING"        : "Warning: this system is reserved for {USER} from {AT} until {UNTIL}.",
-        "TEXT_WARNING_KICK"   : "Warning: this system is reserved for {USER} from {AT} until {UNTIL}. This session will be terminated at {AT} for the reservation slot. Anything still running after that may be stopped at the reservation holder's request.",
-        "TEXT_WARNING_ACTIVE" : "This system is now reserved for {USER} until {UNTIL}."
-
+        "ACTION_ACKNOWLEDGE": "OK",
+        "ACTION_CLOSE": "Close",
+        "ACTION_DELETE": "Delete reservation",
+        "DIALOG_HEADER_RESERVATION": "Reservation",
+        "DIALOG_HEADER_RESERVED": "System Reserved",
+        "DIALOG_HEADER_UPCOMING": "Upcoming Reservation",
+        "ERROR_UNKNOWN": "The request could not be completed.",
+        "HELP_RESERVATIONS": "Click a system to see its calendar. Drag across free time to reserve it; drag or stretch your own reservations to change them.",
+        "SECTION_HEADER_RESERVATIONS": "Reservations",
+        "TEXT_COUNTDOWN": "Disconnecting in {REMAINING} {REMAINING, plural, one{second} other{seconds}}...",
+        "TEXT_FINAL": "This system is reserved for {USER} from {AT}. This session is about to be terminated.",
+        "TEXT_RESERVATION": "Reserved for {USER} from {FROM} until {UNTIL}.",
+        "TEXT_RESERVATION_NOTE": "Reserved for {USER} from {FROM} until {UNTIL}: {NOTE}",
+        "TEXT_RESERVED_NOW": "This system is currently reserved for {USER} until {UNTIL}.",
+        "TEXT_SESSION_ENDED": "Your session was terminated because this system is now reserved for {USER} until {UNTIL}.",
+        "TEXT_WARNING": "Warning: this system is reserved for {USER} from {AT} until {UNTIL}.",
+        "TEXT_WARNING_ACTIVE": "This system is now reserved for {USER} until {UNTIL}.",
+        "TEXT_WARNING_KICK": "Warning: this system is reserved for {USER} from {AT} until {UNTIL}. This session will be terminated at {AT} for the reservation slot. Anything still running after that may be stopped at the reservation holder's request."
     }
 }
